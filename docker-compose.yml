@@ -1,16 +1,23 @@
 services:
+
   frontend:
-    # TODO: Add frontend service
+    build: ./frontend
+    ports:
+      - "3000:80"    # frontend accesible en localhost:3000
+    networks:
+      - app-net
 
   backend:
-    # TODO: Add backend service
+    build: ./backend
+    networks:
+      - app-net
 
   haproxy:
     image: haproxy:2.8
     volumes:
       - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg
     ports:
-      - "80:80"
+      - "80:80"      # HAProxy es el punto de entrada principal
     depends_on:
       - frontend
       - backend
