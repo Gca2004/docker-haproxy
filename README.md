@@ -1,114 +1,181 @@
-# 🧪 Challenge: Load Balancing with HAProxy + Docker + React + FastAPI + JMeter
+# 🚀 React + FastAPI + HAProxy — Load Balancing & Containerization
 
-This project is a hands-on challenge designed to help you explore containerization, load balancing, and performance testing using real-world tools.
-
-<p align="center">
-  <img src="docs/architecture.png" alt="Diagram" width="400"/>
-</p>
-<p align="center">
-<em>Figure 1: Architecture diagram showing HAProxy in front of backend services</em>
+Full-stack application containerized with Docker, featuring HAProxy as a load balancer in front of a FastAPI backend and a React/Vite frontend. Includes Docker Compose setup for local deployment, Kubernetes manifests for Minikube, and Apache JMeter load testing.
 
 ---
 
-## 🎯 Objectives
-
-You will:
-
-1. Containerize a frontend and backend application.
-2. Set up HAProxy to load balance between multiple backend instances.
-3. Connect all services using Docker Compose.
-4. Run the full app stack locally.
-5. Design and execute load tests using Apache JMeter.
-
----
-
-## 🧱 Project Structure
-
-You are expected to create the following directory structure:
+## 🏗️ Project Structure
 
 ```
 .
 ├── backend/
-│   │   main.py
+│   ├── main.py
 │   └── Dockerfile
 ├── frontend/
 │   ├── src/
-│   │   └── App.jsx
+│   │   ├── App.jsx
 │   │   └── main.jsx
 │   ├── index.html
+│   ├── package.json
+│   ├── vite.config.js
 │   └── Dockerfile
-│   └── package.json
-│   └── vite.config.js
 ├── haproxy/
 │   └── haproxy.cfg
 ├── docker-compose.yml
 └── README.md
 ```
 
-You must create all missing files from scratch as part of the challenge. (dockerfile and docker-compose)
+---
+
+## ⚙️ Tech Stack
+
+- **Frontend:** React + Vite, served with Nginx
+- **Backend:** Python + FastAPI + Uvicorn
+- **Load Balancer:** HAProxy
+- **Containerization:** Docker + Docker Compose
+- **Orchestration:** Kubernetes (Minikube)
+- **Load Testing:** Apache JMeter
 
 ---
 
-## 🔧 Tasks
+## 🐳 Step 1 — Run with Docker Compose
 
-### 1. Generate Dockerfiles
+### Requirements
+- Docker Desktop installed and running
 
-- Create a `Dockerfile` for the **backend** using Python and FastAPI.
-- Create a `Dockerfile` for the **frontend** using React and Vite.
-- Ensure each image exposes the correct ports and builds successfully.
+### Steps
 
----
+1. Clone the repository and go to the project folder:
+```bash
+cd docker-haproxy
+```
 
-### 2. Complete the Docker Compose Setup
+2. Build and start all services:
+```bash
+docker compose up --build
+```
 
-- Define services for:
-  - Two (or more) backend containers
-  - One HAProxy container
-  - One frontend container
-- Configure dependencies and port mappings
-- Map a custom HAProxy config file to the HAProxy container
+3. Open the app in your browser:
+```
+http://localhost:3000
+```
 
----
+4. Test the API through HAProxy:
+```bash
+curl http://localhost/api/hello
+```
 
-### 3. Run the App Locally
+Expected response:
+```json
+{"message": "Hello from FastAPI!"}
+```
 
-- Use `docker compose up --build`
-- Access the frontend through the exposed port
-- Verify that the frontend communicates with the backend through HAProxy
-
----
-
-### 4. Run Load Tests Using JMeter
-
-- Design a test plan in Apache JMeter to simulate concurrent users making HTTP requests to the backend via HAProxy.
-- Use different listeners such as:
-  - View Results Tree
-  - Summary Report
-  - Response Time Graph
-- Experiment with different numbers of users and request patterns.
-
-### 5. Deploy and Evaluate on Minukube ⚖️
-
-- Initialize a minikube cluster using `minikube start`
-- Deploy services creating the YAML files (you can use HELM charts)
-- Monitor service distribution and load balancing across replicas
-- Evaluate the system behavior under load using JMeter again
+5. Check HAProxy stats:
+```
+http://localhost/stats
+```
 
 ---
 
-## 🧠 Hints
+## ⚖️ How HAProxy Works
 
-- Use a `balance` strategy in HAProxy like `roundrobin` or `leastconn`
-- Make sure all services are reachable from within the Docker network
-- Keep logs and metrics to understand how HAProxy is routing traffic
+HAProxy listens on port 80 and routes traffic based on URL rules:
+
+- Requests to `/api/` → forwarded to the **FastAPI backend**
+- Requests to `/stats` → shows the **HAProxy stats dashboard**
+- All other requests → served by the **React frontend**
+
+It uses a `roundrobin` strategy to distribute load evenly across backend instances.
+
+```
+Client → HAProxy (port 80) → /api/*  → Backend (FastAPI)
+                           → /stats  → Stats page
+                           → /*      → Frontend (React + Nginx)
+```
 
 ---
 
-## ✅ Deliverables
+## ☸️ Step 2 — Deploy on Minikube
 
-- Your completed repository with:
-  - All configuration and Docker files
-  - A working application using minikube
-  - Screenshots or reports from JMeter test results
+### Requirements
+- Minikube installed
+- kubectl installed
+
+### Steps
+
+1. Start Minikube:
+```bash
+minikube start
+```
+
+2. Apply the Kubernetes manifests:
+```bash
+kubectl apply -f k8s/
+```
+
+3. Check that all pods are running:
+```bash
+kubectl get pods
+```
+
+Expected output:
+```
+NAME                        READY   STATUS    RESTARTS   AGE
+backend-69c76f8cd4-xxxxx    1/1     Running   0          1m
+backend-69c76f8cd4-xxxxx    1/1     Running   0          1m
+frontend-568c96bbb8-xxxxx   1/1     Running   0          1m
+```
+
+4. Get the frontend URL:
+```bash
+minikube service frontend --url
+```
+
+5. Open the URL in your browser or test with curl:
+```bash
+curl http://127.0.0.1:<PORT>
+```
+
+> **Note:** On Windows with Docker driver, keep the terminal open where you ran `minikube service frontend --url`. Closing it will stop the tunnel.
 
 ---
+
+## 🧪 Step 3 — Load Testing with JMeter
+
+### Requirements
+- Apache JMeter installed
+
+### Setup
+
+1. Open JMeter and create a **Thread Group**
+2. Add an **HTTP Request** sampler:
+   - Server: `localhost` (Docker) or `127.0.0.1` (Minikube)
+   - Port: `80` (Docker) or the port given by Minikube
+   - Path: `/api/hello`
+3. Add the following listeners:
+   - **View Results Tree** — shows each request result
+   - **Summary Report** — shows throughput and error rate
+   - **Response Time Graph** — shows response time over time
+
+### Run the test
+
+Press the **Play** button and check the results in each listener.
+
+---
+
+## 📊 JMeter Results Explained
+
+| Metric | Description |
+|---|---|
+| **Throughput** | Requests per second the server can handle |
+| **Latency** | Time until the first byte is received |
+| **Error %** | Percentage of failed requests |
+| **Response Time** | Total time to complete a request |
+
+---
+
+## 📝 Notes
+
+- The `haproxy.cfg` file must end with a blank line or HAProxy will fail to start.
+- The frontend and backend communicate through the internal Docker network — only HAProxy needs to expose port 80.
+- In Minikube, the backend is exposed as `ClusterIP` (internal only) and the frontend as `NodePort` (externally accessible).
